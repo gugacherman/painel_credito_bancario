@@ -261,12 +261,12 @@
     </section>
 
     <section>
-      <h2>Evolução das taxas de risco (%)</h2>
+      <h2>Evolução da inadimplência (%)</h2>
       <div id="legendRisco" style="display:flex; gap:16px; margin-bottom:8px; font-size:12px; color:var(--text-secondary);"></div>
       <div class="chart-box" style="height: 280px;">
         <canvas id="chartRisco"></canvas>
       </div>
-      <p class="caveat"><strong>SCR:</strong> Vencido em duas faixas de atraso (15 a 90 dias e acima de 90 dias), sobre a carteira ativa. Conta só a parcela em atraso, diferente da taxa de inadimplência do card acima, que conta o saldo total da operação com atraso acima de 90 dias. Ativo problemático é mais amplo: inclui renegociadas e reestruturadas. <span style="display:inline-flex;align-items:center;gap:4px;"><svg width="14" height="9" style="flex:none;"><line x1="7" y1="0" x2="7" y2="9" stroke="#898781" stroke-width="1.5" stroke-dasharray="3,2.5"/></svg></span> = passe o mouse na linha de jan/2025 (Res. CMN 4.966, write-off).</p>
+      <p class="caveat"><strong>Inadimplência do sistema:</strong> mesma taxa do card acima (SGS; PJ via SCR), que conta o saldo total da operação com atraso acima de 90 dias. <strong>SCR:</strong> vencido em duas faixas de atraso (15 a 90 dias e acima de 90 dias), sobre a carteira ativa; conta só a parcela em atraso. Ativo problemático é mais amplo: inclui renegociadas e reestruturadas. <span style="display:inline-flex;align-items:center;gap:4px;"><svg width="14" height="9" style="flex:none;"><line x1="7" y1="0" x2="7" y2="9" stroke="#898781" stroke-width="1.5" stroke-dasharray="3,2.5"/></svg></span> = passe o mouse na linha de jan/2025 (Res. CMN 4.966, write-off).</p>
     </section>
 
     <section>
@@ -2472,7 +2472,15 @@ function render() {
   }
   initZoomBrush(chartCarteira, ensureBrushUI('chartCarteira'));
 
+  // mesma taxa do card "Taxa de inadimplência": SGS (Todos/PF) ou SCR (PJ)
+  const inadSistemaSeries = mesKeys.map(k => {
+    const v = sgsSerieGeral ? sgsInadValue(sgsSerieGeral, k) : null;
+    if (v != null) return v;
+    const [n, ca, cv, ci] = sumCliente(DATA.month_cliente[k], activeCliente);
+    return ca > 0 ? ci / ca * 100 : null;
+  });
   const RISCO_LINES = [
+    { label: 'Inadimplência do sistema (%)', color: '#e34948', data: inadSistemaSeries, width: 3 },
     { label: 'Vencido 15 a 90 dias (%)', color: '#5aa9e6', data: sev15_90Series },
     { label: 'Vencido acima de 90 dias (%)', color: '#b23a48', data: sev90Series },
     { label: 'Ativo problemático (%)', color: '#eda100', data: apSeries },
@@ -2511,7 +2519,7 @@ function render() {
     chartRisco = new Chart(document.getElementById('chartRisco'), {
       type: 'line',
       plugins: [ChartDataLabels, eventAnnotationPlugin],
-      data: { labels: mesLabels, datasets: RISCO_LINES.map(s => ({ label: s.label, data: s.data, borderColor: s.color, backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0.1 })).concat([eventoWo4966Dataset]) },
+      data: { labels: mesLabels, datasets: RISCO_LINES.map(s => ({ label: s.label, data: s.data, borderColor: s.color, backgroundColor: 'transparent', borderWidth: s.width || 2, pointRadius: 0, tension: 0.1, spanGaps: true })).concat([eventoWo4966Dataset]) },
       options: { responsive: true, maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
